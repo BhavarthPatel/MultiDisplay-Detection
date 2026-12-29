@@ -1,6 +1,27 @@
-# Advanced Physical Display Detection POC for Online Proctoring
+# MultiDisplay Detection
 
-A standalone research & feasibility POC comparing **Browser-Based Display Detection** (Chrome Window Management API) against **Native Windows Display APIs** (`QueryDisplayConfig`, `DisplayConfigGetDeviceInfo`, `EnumDisplayDevicesW`, and monitor EDID) to evaluate whether physical monitors—especially in **Windows Duplicate (Mirror) mode**—can be reliably distinguished.
+An open-source research proof-of-concept (POC) exploring physical monitor detection for online proctoring systems.
+
+## Overview
+
+### The Problem with Browser-Only Detection
+Modern browsers expose multi-screen information through Chrome's **Window Management API** (`window.getScreenDetails()`), which is designed around **logical desktop surfaces** rather than physical display hardware. When two monitors are configured in **Windows Duplicate (Mirror) mode**, or when a second monitor is physically connected but disabled ("Show only on 1"), the browser typically reports only **1 logical display**.
+
+### Browser vs. Native Windows Approach
+This POC compares two independent modules side by side:
+- **Browser Detection (Module A):** Uses `window.getScreenDetails()`, `navigator.permissions.query({ name: "window-management" })`, `screenDetails.screens`, and `screenschange` events.
+- **Native Windows Detection (Module B):** Uses Windows Display Config and device APIs (`QueryDisplayConfig`, `DisplayConfigGetDeviceInfo`, `EnumDisplayDevicesW`, and monitor-only EDID lookups) to inspect physical display paths and targets independently of the logical desktop layout.
+
+### Key Capabilities Investigated
+- **Duplicate (Mirror) Mode Detection:** Uses `QueryDisplayConfig` (`QDC_ONLY_ACTIVE_PATHS`) to inspect source-to-target mappings. When multiple distinct `targetId`s share the same `(adapterId, sourceId)`, Windows is driving multiple physical monitors from a single desktop source.
+- **Attached but Inactive Displays:** Uses `QueryDisplayConfig` (`QDC_ALL_PATHS`) to identify physically connected monitors that are currently disabled in Windows (`targetAvailable: true, isActive: false`).
+- **EDID Identification:** Reads monitor manufacturer codes and model names from Windows EDID registry entries (without collecting serial numbers or unrelated USB/Bluetooth devices).
+- **Real-Time Monitoring:** Combines browser `screenschange` events with a background Win32 message window listening for `WM_DISPLAYCHANGE` and `WM_DEVICECHANGE` (`GUID_DEVINTERFACE_MONITOR`), streamed to the dashboard via Server-Sent Events (`/api/events`).
+
+### Objectives, Verification Scope & Limitations
+- **Objective:** Evaluate the feasibility and limits of browser-based display detection versus native Windows APIs for display environment verification.
+- **Verified vs. Untested Results:** On the test host, **Scenario 1** (1 active internal panel `NCP004D` + 1 physically attached inactive HDMI target `Google TV`), `EnumDisplayDevicesW` false-positive behavior, and live Win32 event registration have been **experimentally verified**. Multi-monitor physical hot-plug and Duplicate/Extend switching (**Scenarios 2–7**) are implemented at the API level and documented below, and are ready for interactive hardware verification.
+- **Limitations:** Neither browser nor native OS APIs can detect a second monitor connected behind an external hardware HDMI/DisplayPort splitter (which duplicates the signal outside the GPU). Native detection also requires explicit user consent and a local Windows helper, and topology differences alone must never be used to automatically label a candidate as cheating.
 
 ## Architecture
 
