@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Advanced Physical Display Detection POC</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Header -->
+    <header class="header card">
+      <div>
+        <h1>Advanced Physical Display Detection POC</h1>
+        <p class="subtitle">
+          Research &amp; feasibility comparison: Browser Window Management API vs. Native Windows Display APIs (including Duplicate/Mirror mode).
+        </p>
+      </div>
+      <div class="status-badges">
+        <div id="browser-compat-badge" class="badge badge-neutral">
+          <span class="badge-dot"></span>
+          <span id="browser-compat-text">Browser API: Checking...</span>
+        </div>
+        <div id="native-compat-badge" class="badge badge-neutral">
+          <span class="badge-dot"></span>
+          <span id="native-compat-text">Native Windows API: Checking...</span>
+        </div>
+      </div>
+    </header>
+
+    <!-- Explicit Consent Banner -->
+    <section id="consent-card" class="card consent-card" aria-labelledby="consent-heading">
+      <div class="consent-row">
+        <div>
+          <h2 id="consent-heading">Explicit User Consent Required</h2>
+          <p class="section-desc">
+            This research POC inspects display topology and monitor identification (EDID manufacturer/model only).
+            It does <strong>not</strong> access cameras, microphones, USB/Bluetooth devices, or unrelated hardware identifiers, and never labels users as cheating.
+          </p>
+        </div>
+        <div class="consent-actions">
+          <span id="consent-status-pill" class="pill pill-prompt">Consent Pending</span>
+          <button id="grant-consent-btn" type="button" class="btn btn-primary">
+            I Consent — Enable Detection
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Controls Bar -->
+    <section class="card controls-bar">
+      <div class="actions">
+        <button id="run-both-btn" type="button" class="btn btn-primary" disabled>
+          Run Both Detections
+        </button>
+        <button id="run-browser-btn" type="button" class="btn btn-secondary" disabled>
+          Detect Browser Displays
+        </button>
+        <button id="run-native-btn" type="button" class="btn btn-secondary" disabled>
+          Detect Native Windows Displays
+        </button>
+      </div>
+      <div class="live-controls">
+        <label class="toggle-control" for="live-monitoring-toggle">
+          <input type="checkbox" id="live-monitoring-toggle" checked />
+          <span class="toggle-slider" aria-hidden="true"></span>
+          <span>Live Monitoring (<code>screenschange</code> + Win32 <code>WM_DISPLAYCHANGE</code>/<code>WM_DEVICECHANGE</code>)</span>
+        </label>
+        <div id="live-status-text" class="muted-meta">Live events: Initializing...</div>
+      </div>
+    </section>
+
+    <!-- Side-by-Side Comparison Section -->
+    <section class="card comparison-section" aria-labelledby="comparison-heading">
+      <div class="section-header">
+        <h2 id="comparison-heading">Side-by-Side Comparison</h2>
+        <span id="comparison-confidence" class="pill pill-neutral">Awaiting Detection</span>
+      </div>
+
+      <div class="comparison-grid">
+        <div class="compare-box">
+          <div class="compare-label">Browser Detection (Module A)</div>
+          <div id="compare-browser-value" class="compare-value">—</div>
+          <div id="compare-browser-sub" class="compare-sub">Logical desktop displays via Window Management API</div>
+        </div>
+
+        <div class="compare-box">
+          <div class="compare-label">Native Windows Detection (Module B)</div>
+          <div id="compare-native-value" class="compare-value">—</div>
+          <div id="compare-native-sub" class="compare-sub">Active physical display targets via QueryDisplayConfig</div>
+        </div>
+
+        <div id="compare-config-box" class="compare-box compare-box-highlight">
+          <div class="compare-label">Configuration Assessment</div>
+          <div id="compare-config-value" class="compare-value">—</div>
+          <div id="compare-config-sub" class="compare-sub">Confirmed vs. Inferred status</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Two Modules Side by Side -->
+    <main class="modules-grid">
+      <!-- Module A: Browser-Based Detection -->
+      <section class="card" aria-labelledby="module-a-heading">
+        <div class="section-header">
+          <h2 id="module-a-heading">Module A: Browser-Based Detection</h2>
+          <span id="browser-perm-pill" class="pill pill-neutral">Unknown</span>
+        </div>
+        <p class="section-desc">
+          Uses <code>window.getScreenDetails()</code>, <code>navigator.permissions.query({ name: "window-management" })</code>, and <code>screenschange</code>.
+        </p>
+
+        <div class="meta-grid">
+          <div class="meta-item">
+            <span class="meta-label">Logical Displays</span>
+            <strong id="browser-count">—</strong>
+          </div>
+          <div class="meta-item">
+            <span class="meta-label">Permission Status</span>
+            <strong id="browser-perm-text">—</strong>
+          </div>
+          <div class="meta-item">
+            <span class="meta-label"><code>screen.isExtended</code></span>
+            <strong id="browser-extended">—</strong>
+          </div>
+        </div>
+
+        <div id="browser-displays-list" class="stack-list">
+          <div class="empty-state">Grant consent and run detection to inspect browser logical displays.</div>
+        </div>
+
+        <div class="capabilities-box">
+          <div>
+            <strong>What Browser Can Detect:</strong>
+            <ul>
+              <li>Logical screens in Extended mode</li>
+              <li>Primary flag, resolution, and virtual coordinates</li>
+              <li><code>screenschange</code> when logical layout changes</li>
+            </ul>
+          </div>
+          <div>
+            <strong>What Browser Cannot Detect:</strong>
+            <ul>
+              <li>Multiple physical targets in Windows Duplicate (Mirror) mode</li>
+              <li>Physically attached but inactive displays</li>
+              <li>EDID manufacturer, model, or connector type</li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <!-- Module B: Native Windows Detection -->
+      <section class="card" aria-labelledby="module-b-heading">
+        <div class="section-header">
+          <h2 id="module-b-heading">Module B: Native Windows Detection</h2>
+          <span id="native-topology-pill" class="pill pill-neutral">Idle</span>
+        </div>
+        <p class="section-desc">
+          Uses <code>QueryDisplayConfig</code>, <code>DisplayConfigGetDeviceInfo</code>, <code>EnumDisplayDevicesW</code>, and monitor EDID.
+        </p>
+
+        <div class="meta-grid">
+          <div class="meta-item">
+            <span class="meta-label">Active Paths</span>
+            <strong id="native-active-paths">—</strong>
+          </div>
+          <div class="meta-item">
+            <span class="meta-label">Distinct Targets</span>
+            <strong id="native-distinct-targets">—</strong>
+          </div>
+          <div class="meta-item">
+            <span class="meta-label">Distinct Sources</span>
+            <strong id="native-distinct-sources">—</strong>
+          </div>
+        </div>
+
+        <h3 class="sub-heading">Active Display Paths (<code>QueryDisplayConfig</code> + EDID)</h3>
+        <div id="native-paths-list" class="stack-list">
+          <div class="empty-state">Grant consent and run detection to inspect native Windows display paths.</div>
+        </div>
+
+        <h3 class="sub-heading">Physically Attached Inactive Targets (<code>QDC_ALL_PATHS</code>)</h3>
+        <div id="native-inactive-list" class="stack-list">
+          <div class="empty-state">No inactive targets checked yet.</div>
+        </div>
+
+        <details class="enum-details">
+          <summary><code>EnumDisplayDevicesW</code> Raw Adapter/Monitor Enumeration</summary>
+          <div id="native-enum-list" class="stack-list" style="margin-top: 10px;"></div>
+        </details>
+      </section>
+    </main>
+
+    <!-- Activity Log -->
+    <section class="card" aria-labelledby="log-heading">
+      <div class="section-header">
+        <h2 id="log-heading">Live Monitoring &amp; Activity Log</h2>
+        <button id="clear-log-btn" type="button" class="btn btn-ghost btn-sm">Clear Log</button>
+      </div>
+      <ul id="activity-log" class="activity-log" aria-live="polite"></ul>
+    </section>
+  </div>
+
+  <script src="browser-detector.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
